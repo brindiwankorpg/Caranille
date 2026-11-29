@@ -58,7 +58,7 @@ if (isset($_POST['tradeId'])
                 $deleteTrade->closeCursor();
 
                 // Si l'échange a déjà été supprimé par une autre requête on redirige le joueur vers la place des échanges
-                if ($deleteTradeRow == 0) { header("Location: index.php"); exit(); }
+                if ($deleteTradeRow == 0) { $tradeQuery->closeCursor(); header("Location: index.php"); exit(); }
     
                 // Si la première personne de l'échange est le joueur
                 if ($tradeCharacterOneId == $characterId)

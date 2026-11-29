@@ -198,7 +198,7 @@ if (isset($_POST['marketItemId'])
                     }
 
                     // Si l'objet n'a pas pu être retiré de l'inventaire (retiré entre temps par une autre requête) on redirige le joueur vers le marché
-                    if ($inventoryRemovedRow == 0) { header("Location: index.php"); exit(); }
+                    if ($inventoryRemovedRow == 0) { $inventoryQuery->closeCursor(); $itemQuery->closeCursor(); header("Location: index.php"); exit(); }
 
                     // On crée l'offre dans la base de données
                     $addOffer = $bdd->prepare("INSERT INTO car_market VALUES(

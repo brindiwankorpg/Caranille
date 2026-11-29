@@ -211,7 +211,7 @@ if (isset($_POST['tradeId'])
                             }
 
                             // Si l'objet n'a pas pu être retiré de l'inventaire (retiré entre temps par une autre requête) on redirige le joueur vers l'échange
-                            if ($inventoryRemovedRow == 0) { header("Location: index.php"); exit(); }
+                            if ($inventoryRemovedRow == 0) { $inventoryQuery->closeCursor(); $itemQuery->closeCursor(); $tradeQuery->closeCursor(); header("Location: index.php"); exit(); }
 
                             // On vérifie si le joueur a déjà mis cet objet dans l'échange
                             $tradeItemQuery = $bdd->prepare("SELECT * FROM car_trades_items

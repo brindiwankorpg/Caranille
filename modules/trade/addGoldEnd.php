@@ -84,7 +84,7 @@ if (isset($_POST['tradeId'])
                         $updateGoldTrade->closeCursor();
 
                         // Si le montant n'a pas pu être modifié (requête simultanée ou plus assez d'argent) on redirige le joueur vers l'échange
-                        if ($updateGoldTradeRow == 0 && $tradeGold != $tradeGoldQuantity) { header("Location: index.php"); exit(); }
+                        if ($updateGoldTradeRow == 0 && $tradeGold != $tradeGoldQuantity) { $tradeGoldQuery->closeCursor(); $tradeQuery->closeCursor(); header("Location: index.php"); exit(); }
 
                         $date = date('Y-m-d H:i:s');
 

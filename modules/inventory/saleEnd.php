@@ -189,7 +189,7 @@ if (isset($_POST['itemId'])
                     }
 
                     // Si l'objet n'a pas pu être retiré de l'inventaire (vendu entre temps par une autre requête) on redirige le joueur vers l'inventaire
-                    if ($inventoryRemovedRow == 0) { header("Location: index.php"); exit(); }
+                    if ($inventoryRemovedRow == 0) { $itemQuery->closeCursor(); header("Location: index.php"); exit(); }
 
                     // On donne l'argent de la vente au personnage
                     $updatecharacter = $bdd->prepare("UPDATE car_characters SET

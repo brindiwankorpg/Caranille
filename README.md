@@ -1,4 +1,4 @@
-# ⚔️ Caranille - Un éditeur de ORPG textuel en PHP ⚔️
+# ⚔️ Caranille - Un éditeur de RPG textuel en PHP ⚔️
 
 [![Version](https://img.shields.io/badge/Version-2.0-blueviolet.svg?style=for-the-badge)](https://github.com/Caranille/Caranille)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-orange.svg?style=for-the-badge)](LICENCE.txt)

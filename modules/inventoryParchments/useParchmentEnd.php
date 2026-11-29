@@ -103,7 +103,7 @@ if (isset($_POST['itemId'])
                 }
 
                 // Si le parchemin n'a pas pu être retiré de l'inventaire (utilisé entre temps par une autre requête) on redirige le joueur vers l'inventaire
-                if ($inventoryRemovedRow == 0) { header("Location: index.php"); exit(); }
+                if ($inventoryRemovedRow == 0) { $itemQuery->closeCursor(); header("Location: index.php"); exit(); }
 
                 // On met le personnage à jour
                 $updatecharacter = $bdd->prepare("UPDATE car_characters SET

@@ -100,7 +100,7 @@ if (isset($_POST['tradeId'])
                         $deleteTradeItems->closeCursor();
 
                         // Si l'objet a déjà été retiré par une autre requête on redirige le joueur vers la place des échanges
-                        if ($deleteTradeItemsRow == 0) { header("Location: index.php"); exit(); }
+                        if ($deleteTradeItemsRow == 0) { $tradeItemQuery->closeCursor(); $tradeQuery->closeCursor(); header("Location: index.php"); exit(); }
 
                         // On cherche à savoir si l'objet que le joueur va recevoir appartient déjà au joueur
                         $itemQuery = $bdd->prepare("SELECT * FROM car_items, car_inventory 

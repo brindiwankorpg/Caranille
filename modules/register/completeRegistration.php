@@ -160,8 +160,8 @@ if (isset($_POST['accountPseudo'])
                                     $accountQuery->closeCursor();
 
                                     /*
-                                    // On génère un code de vérification
-                                    $codeAccountVerification = time();
+                                    // On génère un code de vérification aléatoire (un timestamp time() serait facile à deviner)
+                                    $codeAccountVerification = random_int(1000000000, 9999999999);
 
                                     $addCharacter = $bdd->prepare("INSERT INTO car_accounts_verifications VALUES(
                                     NULL,
