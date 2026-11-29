@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -74,9 +74,11 @@ if (isset($_POST['marketItemId'])
                         // On met l'inventaire à jour
                         $updateInventory = $bdd->prepare("UPDATE car_inventory SET
                         inventoryQuantity = inventoryQuantity - 1
-                        WHERE inventoryId = :inventoryId");
+                        WHERE inventoryId = :inventoryId
+                        AND inventoryQuantity > 1");
                         $updateInventory->execute(array(
                         'inventoryId' => $inventoryId));
+                        $inventoryRemovedRow = $updateInventory->rowCount();
                         $updateInventory->closeCursor();                
                     }
                     // Si le joueur ne possède cet équipement/objet que en un seul exemplaire
@@ -186,11 +188,17 @@ if (isset($_POST['marketItemId'])
 
                         // On supprime l'objet de l'inventaire
                         $updateInventory = $bdd->prepare("DELETE FROM car_inventory
-                        WHERE inventoryId = :inventoryId");
+                        WHERE inventoryId = :inventoryId
+                        AND inventoryQuantity = :inventoryQuantityExpected");
                         $updateInventory->execute(array(
+                        'inventoryQuantityExpected' => $itemQuantity,
                         'inventoryId' => $inventoryId));
+                        $inventoryRemovedRow = $updateInventory->rowCount();
                         $updateInventory->closeCursor();
                     }
+
+                    // Si l'objet n'a pas pu être retiré de l'inventaire (retiré entre temps par une autre requête) on redirige le joueur vers le marché
+                    if ($inventoryRemovedRow == 0) { header("Location: index.php"); exit(); }
 
                     // On crée l'offre dans la base de données
                     $addOffer = $bdd->prepare("INSERT INTO car_market VALUES(

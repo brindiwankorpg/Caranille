@@ -5,6 +5,15 @@ $accountId = $_SESSION['account']['id'];
 $accountQuery = $bdd->prepare("SELECT * FROM car_accounts 
 WHERE accountId = ?");
 $accountQuery->execute([$accountId]);
+$accountRow = $accountQuery->rowCount();
+
+// Si le compte n'existe plus (supprimé pendant que le joueur était connecté) on détruit la session et on redirige le joueur vers l'accueil
+if ($accountRow == 0)
+{
+    $accountQuery->closeCursor();
+    session_destroy();
+    header("Location: ../../index.php"); exit();
+}
 
 // On fait une boucle pour récupérer les résultats
 while ($account = $accountQuery->fetch())
@@ -42,6 +51,6 @@ if ($accountStatus == 1)
     session_destroy();
 
     // On redirige le joueur vers la page d'accueil
-    exit(header("Location: ../../index.php"));
+    header("Location: ../../index.php"); exit();
 }
 ?>

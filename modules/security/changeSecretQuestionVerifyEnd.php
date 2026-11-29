@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../modules/login/index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../modules/login/index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -27,8 +27,14 @@ if (isset($_POST['secretQuestion'])
         $secretQuestion = $_POST['secretQuestion'];
         $secretAnswer = $_POST['secretAnswer'];
 
-        // On vérifie si le joueur a jamais créé sa question secrète
-        if ($accountSecretQuestion != "" && $accountSecretQuestion != "None" && $accountSecretAnswer != "" && $accountSecretAnswer != "None")
+        // On vérifie que le joueur a bien répondu à son ancienne question à l'étape précédente (sinon il suffirait d'envoyer ce formulaire directement)
+        $secretQuestionVerified = (isset($_SESSION['secretQuestionVerified']) && $_SESSION['secretQuestionVerified'] == $accountId);
+
+        // La vérification n'est valable que pour une seule modification
+        unset($_SESSION['secretQuestionVerified']);
+
+        // On vérifie si le joueur a jamais créé sa question secrète et s'il a bien répondu à l'ancienne
+        if ($secretQuestionVerified && $accountSecretQuestion != "" && $accountSecretQuestion != "None" && $accountSecretAnswer != "" && $accountSecretAnswer != "None")
         {
             // On met à jour la question secrète dans la base de données
             $updateAccount = $bdd->prepare("UPDATE car_accounts SET 

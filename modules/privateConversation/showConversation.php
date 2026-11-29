@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -86,10 +86,26 @@ if (isset($_POST['privateConversationId'])
                 <p>Conversation avec <?php echo htmlspecialchars($privateConversationCharacterName)?> (20 derniers messages)</p>
                 
                 <?php
+                // On marque en une seule requête tous les messages de l'autre joueur dans cette conversation comme lus
+                // (avant, seuls les messages affichés étaient marqués, les plus anciens restaient non lus dans le compteur)
+                $updatePrivateConversationMessage = $bdd->prepare("UPDATE car_private_conversation_message
+                SET privateConversationMessageRead = 'Yes'
+                WHERE privateConversationMessagePrivateConversationId = :privateConversationId
+                AND privateConversationMessageCharacterId != :characterId
+                AND privateConversationMessageRead = 'No'");
+                $updatePrivateConversationMessage->execute([
+                'privateConversationId' => $privateConversationId,
+                'characterId' => $characterId]);
+                $updatePrivateConversationMessage->closeCursor();
+
                 // On fait une recherche dans la base de données des 20 derniers message de la conversation
-                $privateConversationMessageQuery = $bdd->prepare("SELECT * FROM car_private_conversation_message
+                // Sans ORDER BY, MySQL renvoyait les 20 premiers messages et les nouveaux n'apparaissaient plus une fois 20 messages atteints
+                $privateConversationMessageQuery = $bdd->prepare("SELECT * FROM (
+                SELECT * FROM car_private_conversation_message
                 WHERE privateConversationMessagePrivateConversationId = ?
-                LIMIT 0, 20");
+                ORDER BY privateConversationMessageId DESC
+                LIMIT 0, 20) AS privateConversationLastMessages
+                ORDER BY privateConversationMessageId ASC");
                 $privateConversationMessageQuery->execute([$privateConversationId]);
                 $privateConversationMessageRow = $privateConversationMessageQuery->rowCount();
                 
@@ -124,22 +140,6 @@ if (isset($_POST['privateConversationId'])
                             $privateConversationMessageDateTime = $privateConversationMessage['privateConversationMessageDateTime'];
                             $privateConversationMessageMessage = $privateConversationMessage['privateConversationMessage'];
                             $privateConversationMessageRead = $privateConversationMessage['privateConversationMessageRead'];
-                            
-                            // On vérifie si l'auteur du message est l'autre joueur
-                            if ($privateConversationMessageCharacterId != $characterId)
-                            {
-                                // Si le message provient de l'autre joueur on vérifie si il est non lu
-                                if ($privateConversationMessageRead == "No")
-                                {
-                                    // On peut enfin le mettre lu car on vient de le lire
-                                    $updatePrivateConversationMessage = $bdd->prepare("UPDATE car_private_conversation_message
-                                    SET privateConversationMessageRead = 'Yes'
-                                    WHERE privateConversationMessageId = :privateConversationMessageId");
-                                    $updatePrivateConversationMessage->execute([
-                                    'privateConversationMessageId' => $privateConversationMessageId]);
-                                    $updatePrivateConversationMessage->closeCursor();
-                                }
-                            }
                             
                             // Si l'id de la personne qui a posté le message et celui du personnage sinon il s'agira de l'autre personnage
                             if ($privateConversationMessageCharacterId == $characterId)

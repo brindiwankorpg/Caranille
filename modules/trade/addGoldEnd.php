@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -60,16 +60,31 @@ if (isset($_POST['tradeId'])
                     // Si le joueur a suffisamment d'argent en comptant l'argent qu'il a déjà mis dans l'échange
                     if ($characterGold + $tradeGoldQuantity >= $tradeGold)
                     {
-                        // On met l'argent de l'échange à jour
-                        $updateGoldTrade = $bdd->prepare("UPDATE car_trades_golds SET
-                        tradeGoldQuantity = :tradeGold
-                        WHERE tradeGoldTradeId = :tradeId
-                        AND tradeGoldCharacterId = :characterId");
+                        // On met l'argent de l'échange à jour, on rend au joueur l'argent qu'il avait déjà mis dans l'échange et on lui retire le nouveau montant
+                        // Tout est fait en une seule requête : MySQL vérifie que le joueur a toujours assez d'argent et que le montant de l'échange n'a pas été modifié entre temps
+                        // Ainsi deux requêtes simultanées ne peuvent pas rendre deux fois l'argent de l'échange
+                        $updateGoldTrade = $bdd->prepare("UPDATE car_characters, car_trades_golds SET
+                        characterGold = characterGold + :tradeGoldQuantity - :tradeGold,
+                        tradeGoldQuantity = :tradeGoldNew
+                        WHERE characterId = :characterId
+                        AND tradeGoldCharacterId = characterId
+                        AND tradeGoldTradeId = :tradeId
+                        AND tradeGoldQuantity = :tradeGoldQuantityOld
+                        AND characterGold + :tradeGoldQuantityAvailable >= :tradeGoldRequired");
                         $updateGoldTrade->execute(array(
+                        'tradeGoldQuantity' => $tradeGoldQuantity,
                         'tradeGold' => $tradeGold,
+                        'tradeGoldNew' => $tradeGold,
+                        'characterId' => $characterId,
                         'tradeId' => $tradeId,
-                        'characterId' => $characterId));
+                        'tradeGoldQuantityOld' => $tradeGoldQuantity,
+                        'tradeGoldQuantityAvailable' => $tradeGoldQuantity,
+                        'tradeGoldRequired' => $tradeGold));
+                        $updateGoldTradeRow = $updateGoldTrade->rowCount();
                         $updateGoldTrade->closeCursor();
+
+                        // Si le montant n'a pas pu être modifié (requête simultanée ou plus assez d'argent) on redirige le joueur vers l'échange
+                        if ($updateGoldTradeRow == 0 && $tradeGold != $tradeGoldQuantity) { header("Location: index.php"); exit(); }
 
                         $date = date('Y-m-d H:i:s');
 
@@ -83,16 +98,6 @@ if (isset($_POST['tradeId'])
                         'tradeLastUpdate' => $date,
                         'tradeId' => $tradeId));
                         $updateTrade->closeCursor();
-
-                        // On rend au joueur l'argent qu'il avait déjà mis dans l'échange et on lui retire le nouveau montant
-                        $updateGoldTrade = $bdd->prepare("UPDATE car_characters SET
-                        characterGold = characterGold + :tradeGoldQuantity - :tradeGold
-                        WHERE characterId = :characterId");
-                        $updateGoldTrade->execute(array(
-                        'tradeGoldQuantity' => $tradeGoldQuantity,
-                        'tradeGold' => $tradeGold,
-                        'characterId' => $characterId));
-                        $updateGoldTrade->closeCursor();
                         ?>
 
                         Vous avez mis <?php echo htmlspecialchars($tradeGold)?> pièce(s) d'or dans l'échange

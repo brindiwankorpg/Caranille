@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -85,7 +85,23 @@ if (isset($_POST['tradeId'])
                             $tradeItemId = $tradeItem['tradeItemItemId'];
                             $tradeItemQuantity = $tradeItemQuantity + $tradeItem['tradeItemItemQuantity'];
                         }
-                        
+
+                        // On supprime de l'échange en cours uniquement l'objet que le joueur a proposé, avant de le remettre dans l'inventaire
+                        // Si plusieurs requêtes arrivent en même temps, une seule pourra le supprimer et donc récupérer l'objet
+                        $deleteTradeItems = $bdd->prepare("DELETE FROM car_trades_items
+                        WHERE tradeItemItemId = :tradeItemId
+                        AND tradeItemTradeId = :tradeItemTradeId
+                        AND tradeItemCharacterId = :characterId");
+                        $deleteTradeItems->execute(array(
+                        'tradeItemId' => $tradeItemId,
+                        'tradeItemTradeId' => $tradeId,
+                        'characterId' => $characterId));
+                        $deleteTradeItemsRow = $deleteTradeItems->rowCount();
+                        $deleteTradeItems->closeCursor();
+
+                        // Si l'objet a déjà été retiré par une autre requête on redirige le joueur vers la place des échanges
+                        if ($deleteTradeItemsRow == 0) { header("Location: index.php"); exit(); }
+
                         // On cherche à savoir si l'objet que le joueur va recevoir appartient déjà au joueur
                         $itemQuery = $bdd->prepare("SELECT * FROM car_items, car_inventory 
                         WHERE itemId = inventoryItemId
@@ -132,18 +148,7 @@ if (isset($_POST['tradeId'])
                             $addItem->closeCursor();
                         }
                         $itemQuery->closeCursor();
-                        
-                        // On supprime de l'échange en cours uniquement l'objet que le joueur a proposé
-                        $deleteTradeItems = $bdd->prepare("DELETE FROM car_trades_items
-                        WHERE tradeItemItemId = :tradeItemId
-                        AND tradeItemTradeId = :tradeItemTradeId
-                        AND tradeItemCharacterId = :characterId");
-                        $deleteTradeItems->execute(array(
-                        'tradeItemId' => $tradeItemId,
-                        'tradeItemTradeId' => $tradeId,
-                        'characterId' => $characterId));
-                        $deleteTradeItems->closeCursor();
-                        
+
                         $date = date('Y-m-d H:i:s');
 
                         // On met l'échange à jour

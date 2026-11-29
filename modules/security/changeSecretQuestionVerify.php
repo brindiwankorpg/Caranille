@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../modules/login/index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../modules/login/index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -31,6 +31,8 @@ if (isset($_POST['secretAnswer'])
             // Si la réponse secrète entrée est correcte
             if ($secretAnswer == $accountSecretAnswer)
             {
+                // On mémorise que le joueur a bien répondu à son ancienne question pour autoriser la modification à l'étape suivante
+                $_SESSION['secretQuestionVerified'] = $accountId;
                 ?>
 
                 Veuillez choisir une question et une réponse secrète

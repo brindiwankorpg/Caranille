@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -22,7 +22,10 @@ if (isset($_POST['tradeCharacterId'])
 		
         // On vérifie si tous les champs numériques contiennent bien un nombre entier positif
         if (ctype_digit($_POST['tradeCharacterId'])
-        && $_POST['tradeCharacterId'] >= 0)
+        && $_POST['tradeCharacterId'] >= 0
+        // Le message de la demande d'échange est limité à 30 caractères dans la base de données
+        && is_string($_POST['tradeMessage'])
+        && preg_match('/^.{0,30}$/us', $_POST['tradeMessage']))
         {
             // On récupère l'id du formulaire précédent
             $tradeCharacterId = $_POST['tradeCharacterId'];

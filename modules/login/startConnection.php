@@ -69,7 +69,7 @@ if (isset($_POST['accountPseudo'])
                         'accountId' => $accountId));
                         $updateAccount->closeCursor();
                         
-                        exit(header("Location: ../../index.php"));
+                        header("Location: ../../index.php"); exit();
                     }
                     // Si le jeu est fermé au public
                     else
@@ -96,7 +96,7 @@ if (isset($_POST['accountPseudo'])
                             'accountId' => $accountId));
                             $updateAccount->closeCursor();
                             
-                            exit(header("Location: ../../index.php"));
+                            header("Location: ../../index.php"); exit();
                         }
                         // Si le joueur n'est pas administrateur on lui refuse l'accès
                         else

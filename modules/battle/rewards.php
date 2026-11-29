@@ -2,9 +2,21 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il n'y a actuellement pas de combat on redirige le joueur vers l'accueil
-if ($battleRow == 0) { exit(header("Location: ../../modules/main/index.php")); }
+if ($battleRow == 0) { header("Location: ../../modules/main/index.php"); exit(); }
+// Si le combat n'est pas terminé (le joueur et l'adversaire ont encore des HP) on redirige le joueur vers le combat
+if ($battleOpponentHpRemaining > 0 && $characterHpMin > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
+
+// On supprime le combat avant de distribuer les récompenses : si plusieurs requêtes arrivent en même temps, une seule pourra le supprimer et donc obtenir les récompenses
+$deleteBattle = $bdd->prepare("DELETE FROM car_battles
+WHERE battleId = :battleId");
+$deleteBattle->execute(array('battleId' => $battleId));
+$deleteBattleRow = $deleteBattle->rowCount();
+$deleteBattle->closeCursor();
+
+// Si le combat a déjà été supprimé par une autre requête on redirige le joueur vers l'accueil
+if ($deleteBattleRow == 0) { header("Location: ../../modules/main/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -26,12 +38,6 @@ if ($battleOpponentHpRemaining <= 0 && $characterHpMin <= 0)
     $updateCharacter->execute([
     'characterId' => $characterId]);
     $updateCharacter->closeCursor();
-
-    // On détruit le combat en cours
-    $deleteBattle = $bdd->prepare("DELETE FROM car_battles 
-    WHERE battleId = :battleId");
-    $deleteBattle->execute(array('battleId' => $battleId));
-    $deleteBattle->closeCursor();
 
     // Si il ne s'agit pas d'un combat d'arène on met à jour les stats du combat
     if ($battleType != "Arena")
@@ -209,10 +215,12 @@ if ($battleOpponentHpRemaining <= 0 && $characterHpMin > 0)
             <hr>
         
             <?php
-            // On récupère la fin du chapitre en cours
+            // On récupère la fin du chapitre en cours, uniquement si le monstre vaincu est bien celui de ce chapitre
+            // (sinon un combat d'histoire en double permettrait de passer un chapitre sans le jouer)
             $chapterQuery = $bdd->prepare("SELECT * FROM car_chapters
-            WHERE chapterId = ?");
-            $chapterQuery->execute([$characterChapter]);
+            WHERE chapterId = ?
+            AND chapterMonsterId = ?");
+            $chapterQuery->execute([$characterChapter, $opponentId]);
             $chapterRow = $chapterQuery->rowCount();
             
             // Si le chapitre du joueur existe
@@ -355,12 +363,6 @@ if ($battleOpponentHpRemaining <= 0 && $characterHpMin > 0)
         'characterId' => $characterId]);
         $updateCharacter->closeCursor();
     }
-    
-    // On met fin au combat en cours
-    $deleteBattle = $bdd->prepare("DELETE FROM car_battles 
-    WHERE battleId = :battleId");
-    $deleteBattle->execute(array('battleId' => $battleId));
-    $deleteBattle->closeCursor();
     ?>
 
     <hr>
@@ -426,12 +428,6 @@ if ($characterHpMin <= 0 && $battleOpponentHpRemaining > 0)
         'monsterBattleStatsDateTime' => $date]);
         $addBattleStats->closeCursor();
     }
-
-    // On met fin au combat en cours
-    $deleteBattle = $bdd->prepare("DELETE FROM car_battles 
-    WHERE battleId = :battleId");
-    $deleteBattle->execute(array('battleId' => $battleId));
-    $deleteBattle->closeCursor();    
     ?>
 
     <hr>
@@ -441,12 +437,6 @@ if ($characterHpMin <= 0 && $battleOpponentHpRemaining > 0)
     </form>
     
     <?php
-}
-
-// Si le monstre et le joueur ont plus de zéro HP le joueur n'a pas a être ici
-if ($battleOpponentHpRemaining > 0 && $characterHpMin > 0 )
-{
-    echo "Erreur : Une erreur est survenue";
 }
 
 require_once("../../html/footer.php"); ?>

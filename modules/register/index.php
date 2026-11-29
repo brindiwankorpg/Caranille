@@ -4,10 +4,10 @@ require_once("../../html/header.php");
 ?>
 
 <form method="POST" action="completeRegistration.php" autocomplete="off">
-    Pseudo : <input type="text" class="form-control" name="accountPseudo" autocomplete="off" required>
+    Pseudo : <input type="text" class="form-control" name="accountPseudo" maxlength="50" autocomplete="off" required>
     Mot de passe : <input type="password" class="form-control" name="accountPassword" autocomplete="new-password" required>
     Confirmez : <input type="password" class="form-control" name="accountPasswordConfirm" autocomplete="new-password" required>
-    Email : <input type="email" class="form-control" name="accountEmail" autocomplete="off" required>
+    Email : <input type="email" class="form-control" name="accountEmail" maxlength="50" autocomplete="off" required>
     Confirmez l'email : <input type="email" class="form-control" name="accountEmailConfirm" autocomplete="off" required>
     Classe <select class="form-control" name="characterclasseId">
 
@@ -39,7 +39,7 @@ require_once("../../html/header.php");
         <option value="1">Homme</option>
         <option value="0">Femme</option>
     </select>
-    Nom du personnage : <input type="text" class="form-control" name="characterName" required><br />
+    Nom du personnage : <input type="text" class="form-control" name="characterName" maxlength="30" required><br />
     <iframe src="../../CGU.txt" width="100%" height="250"></iframe>
     En vous inscrivant vous acceptez le présent règlement !<br />
     <input type="hidden" name="token" value="<?php echo $_SESSION['token'] ?>">

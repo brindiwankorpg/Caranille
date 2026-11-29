@@ -1,15 +1,17 @@
 <?php 
 require_once("../../kernel/kernel.php");
+require_once("../../kernel/security/passwordManager.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../modules/login/index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../modules/login/index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
 // Si les variables $_POST suivantes existent
 if (isset($_POST['accountEmail'])
+&& isset($_POST['accountPassword'])
 && isset($_POST['token'])
 && isset($_POST['edit']))
 {
@@ -24,6 +26,31 @@ if (isset($_POST['accountEmail'])
 
         // On récupère les valeurs du formulaire dans une variable
         $accountEmail = $_POST['accountEmail'];
+        $accountPassword = $_POST['accountPassword'];
+
+        // On récupère le mot de passe actuel du compte pour vérifier que c'est bien le joueur qui demande le changement
+        // L'adresse email permet de réinitialiser le mot de passe, il ne faut donc pas pouvoir la changer sans connaître le mot de passe
+        $accountPasswordQuery = $bdd->prepare("SELECT accountPassword FROM car_accounts
+        WHERE accountId = ?");
+        $accountPasswordQuery->execute([$accountId]);
+        $accountStoredPassword = $accountPasswordQuery->fetchColumn();
+        $accountPasswordQuery->closeCursor();
+
+        // Si le mot de passe saisi est incorrect
+        if ($accountStoredPassword === false || !PasswordManager::verifyPassword($accountPassword, $accountStoredPassword))
+        {
+            echo "Erreur : Le mot de passe saisi est incorrect";
+            require_once("../../html/footer.php");
+            exit();
+        }
+
+        // Si l'adresse email n'est pas valide ou trop longue pour la base de données
+        if (!filter_var($accountEmail, FILTER_VALIDATE_EMAIL) || strlen($accountEmail) > 50)
+        {
+            echo "Erreur : L'adresse email saisie n'est pas valide";
+            require_once("../../html/footer.php");
+            exit();
+        }
 
         // On fait une requête pour vérifier si l'adresse email est déjà utilisé
         $emailQuery = $bdd->prepare("SELECT * FROM car_accounts 

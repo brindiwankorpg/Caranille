@@ -1,7 +1,10 @@
 <?php 
 // On fait une requête pour vérifier S'il y a un combat en cours
+// On ne prend que le premier combat : si deux combats avaient été créés en même temps, le joueur ne doit pas rester bloqué
 $battleQuery = $bdd->prepare("SELECT * FROM car_battles
-WHERE battleCharacterId = ?");
+WHERE battleCharacterId = ?
+ORDER BY battleId ASC
+LIMIT 1");
 $battleQuery->execute([$characterId]);
 $battleRow = $battleQuery->rowCount();
 

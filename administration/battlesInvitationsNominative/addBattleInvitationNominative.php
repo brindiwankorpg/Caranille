@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // Si le joueur n'a pas les droits administrateurs (Accès 2) on le redirige vers l'accueil
-if ($accountAccess < 2) { exit(header("Location: ../../index.php")); }
+if ($accountAccess < 2) { header("Location: ../../index.php"); exit(); }
 
 require_once("../html/header.php");
 // Si les variables $_POST suivantes existent

@@ -37,7 +37,25 @@ if (isset($_POST['accountPseudo'])
             $characterclasseId = $_POST['characterclasseId'];
             $characterSex = $_POST['characterSex'];
             $characterName = $_POST['characterName'];
-    
+
+            // On vérifie que le pseudo et le nom du personnage ne sont pas vides et ne dépassent pas la taille prévue en base de données (50 et 30 caractères)
+            // Sinon MySQL tronquerait la valeur (ce qui permettrait de contourner la vérification des doublons) ou refuserait la requête
+            if (!is_string($accountPseudo) || trim($accountPseudo) == "" || !preg_match('/^.{1,50}$/u', $accountPseudo)
+            || !is_string($characterName) || trim($characterName) == "" || !preg_match('/^.{1,30}$/u', $characterName))
+            {
+                echo "Erreur : Le pseudo (50 caractères maximum) et le nom du personnage (30 caractères maximum) ne peuvent pas être vides";
+                require_once("../../html/footer.php");
+                exit();
+            }
+
+            // On vérifie que l'adresse email est valide et ne dépasse pas la taille prévue en base de données
+            if (!filter_var($accountEmail, FILTER_VALIDATE_EMAIL) || strlen($accountEmail) > 50)
+            {
+                echo "Erreur : L'adresse email saisie n'est pas valide";
+                require_once("../../html/footer.php");
+                exit();
+            }
+
             // On vérifie si les deux mots de passe sont identiques (avant hash)
             if ($accountPassword == $accountPasswordConfirm) 
             {

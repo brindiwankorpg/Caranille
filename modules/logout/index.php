@@ -5,4 +5,4 @@ require_once("../../kernel/kernel.php");
 session_destroy();
 
 // On redirige le joueur vers la page d'accueil
-exit(header("Location: ../../index.php")); ?>
+header("Location: ../../index.php"); exit(); ?>

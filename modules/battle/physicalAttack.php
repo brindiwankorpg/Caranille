@@ -2,9 +2,11 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il n'y a actuellement pas de combat on redirige le joueur vers l'accueil
-if ($battleRow == 0) { exit(header("Location: ../../modules/main/index.php")); }
+if ($battleRow == 0) { header("Location: ../../modules/main/index.php"); exit(); }
+// Si le combat est terminé (le joueur ou l'adversaire n'a plus de HP) on redirige le joueur vers le résultat du combat
+if ($characterHpMin <= 0 || $battleOpponentHpRemaining <= 0) { header("Location: ../../modules/battle/rewards.php"); exit(); }
 
 require_once("../../html/header.php");
 

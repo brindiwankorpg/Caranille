@@ -1,9 +1,16 @@
 <?php
 ob_start();
 $timeStart = microtime(true);
+// On protège le cookie de session (mêmes paramètres que dans kernel/kernel.php)
+session_set_cookie_params([
+'lifetime' => 0,
+'path' => '/',
+'httponly' => true,
+'samesite' => 'Lax',
+'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')]);
 session_start();
 // Si Caranille est déjà installé et qu'aucune installation n'est en cours on redirige vers l'accueil
-if (file_exists("../../config.php") && empty($_SESSION['install'])) { exit(header("Location: ../../../index.php")); }
+if (file_exists("../../config.php") && empty($_SESSION['install'])) { header("Location: ../../../index.php"); exit(); }
 // Si la session $_SESSION['token'] est vide c'est que le joueur a validé un formulaire
 if (empty($_SESSION['token']))
 {

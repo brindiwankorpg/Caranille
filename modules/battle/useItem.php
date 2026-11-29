@@ -2,9 +2,11 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il n'y a actuellement pas de combat on redirige le joueur vers l'accueil
-if ($battleRow == 0) { exit(header("Location: ../../modules/main/index.php")); }
+if ($battleRow == 0) { header("Location: ../../modules/main/index.php"); exit(); }
+// Si le combat est terminé (le joueur ou l'adversaire n'a plus de HP) on redirige le joueur vers le résultat du combat
+if ($characterHpMin <= 0 || $battleOpponentHpRemaining <= 0) { header("Location: ../../modules/battle/rewards.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -160,6 +162,36 @@ if (isset($_POST['itemId'])
                     $battleOpponentHpRemaining = $battleOpponentHpRemaining;
                     $characterHpMin = $characterHpMin - $totalDamagesOpponent;
                 
+                    // Si le joueur possède plusieurs exemplaire de l'objet utilisé
+                    if ($itemQuantity > 1)
+                    {
+                        // On met l'inventaire à jour
+                        $updateInventory = $bdd->prepare("UPDATE car_inventory SET
+                        inventoryQuantity = inventoryQuantity - 1
+                        WHERE inventoryId = :inventoryId
+                        AND inventoryQuantity > 1");
+                        $updateInventory->execute(array(
+                        'inventoryId' => $inventoryId));
+                        $inventoryRemovedRow = $updateInventory->rowCount();
+                        $updateInventory->closeCursor();
+                    }
+                    // Si le joueur possède l'objet utilisé en un seul exemplaire
+                    else
+                    {
+                        // On supprime l'objet de l'inventaire
+                        $updateInventory = $bdd->prepare("DELETE FROM car_inventory
+                        WHERE inventoryId = :inventoryId
+                        AND inventoryQuantity = :inventoryQuantityExpected");
+                        $updateInventory->execute(array(
+                        'inventoryQuantityExpected' => $itemQuantity,
+                        'inventoryId' => $inventoryId));
+                        $inventoryRemovedRow = $updateInventory->rowCount();
+                        $updateInventory->closeCursor();
+                    }
+
+                    // Si l'objet n'a pas pu être retiré de l'inventaire (utilisé entre temps par une autre requête) on redirige le joueur vers le combat
+                    if ($inventoryRemovedRow == 0) { header("Location: index.php"); exit(); }
+
                     // On met le personnage à jour dans la base de données
                     $updateCharacter = $bdd->prepare("UPDATE car_characters
                     SET characterHpMin = :characterHpMin,
@@ -170,29 +202,7 @@ if (isset($_POST['itemId'])
                     'characterMpMin' => $characterMpMin,
                     'characterId' => $characterId]);
                     $updateCharacter->closeCursor();
-                    
-                    // Si le joueur possède plusieurs exemplaire de l'objet utilisé
-                    if ($itemQuantity > 1)
-                    {
-                        // On met l'inventaire à jour
-                        $updateInventory = $bdd->prepare("UPDATE car_inventory SET
-                        inventoryQuantity = inventoryQuantity - 1
-                        WHERE inventoryId = :inventoryId");
-                        $updateInventory->execute(array(
-                        'inventoryId' => $inventoryId));
-                        $updateInventory->closeCursor();
-                    }
-                    // Si le joueur possède l'objet utilisé en un seul exemplaire
-                    else
-                    {
-                        // On supprime l'objet de l'inventaire
-                        $updateInventory = $bdd->prepare("DELETE FROM car_inventory
-                        WHERE inventoryId = :inventoryId");
-                        $updateInventory->execute(array(
-                        'inventoryId' => $inventoryId));
-                        $updateInventory->closeCursor();
-                    }
-                
+
                     // On met l'adversaire à jour dans la base de données
                     $updateBattle = $bdd->prepare("UPDATE car_battles
                     SET battleOpponentHpRemaining = :battleOpponentHpRemaining,

@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // Si le joueur n'a pas les droits administrateurs (Accès 2) on le redirige vers l'accueil
-if ($accountAccess < 2) { exit(header("Location: ../../index.php")); }
+if ($accountAccess < 2) { header("Location: ../../index.php"); exit(); }
 
 require_once("../html/header.php");
 
@@ -37,7 +37,9 @@ if (isset($_POST['adminGameName'])
         && ctype_digit($_POST['adminGameExperienceBonus'])
         && ctype_digit($_POST['adminGameGoldBonus'])
         && ctype_digit($_POST['adminGameDropBonus'])
-        && $_POST['adminGameExperience'] >= 0
+        // Le niveau maximum et l'expérience par niveau doivent valoir au moins 1 : avec 0 d'expérience par niveau tous les personnages passeraient instantanément au niveau maximum
+        && $_POST['adminGameMaxLevel'] >= 1
+        && $_POST['adminGameExperience'] >= 1
         && $_POST['adminGameSkillPoint'] >= 0
         && $_POST['adminGameExperienceBonus'] >= 0
         && $_POST['adminGameGoldBonus'] >= 0

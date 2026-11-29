@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -61,8 +61,21 @@ if (isset($_POST['marketId'])
                     $marketItemDefenseMagicEffect = $market['itemDefenseMagicEffect'];
                     $marketItemWisdomEffect = $market['itemWisdomEffect'];
                 }
-                // Si le joueur a suffisamment d'argent
-                if ($characterGold >= $marketSalePrice)
+                // On retire l'argent à l'acheteur uniquement s'il en possède suffisamment
+                // La vérification est faite par MySQL dans la requête pour que deux achats simultanés ne puissent pas rendre l'or négatif
+                $updatecharacter = $bdd->prepare("UPDATE car_characters SET
+                characterGold = characterGold - :marketSalePrice
+                WHERE characterId = :characterId
+                AND characterGold >= :marketSalePriceRequired");
+                $updatecharacter->execute(array(
+                'marketSalePrice' => $marketSalePrice,
+                'characterId' => $characterId,
+                'marketSalePriceRequired' => $marketSalePrice));
+                $updatecharacterRow = $updatecharacter->rowCount();
+                $updatecharacter->closeCursor();
+
+                // Si le joueur avait suffisamment d'argent et qu'il a bien été débité (MySQL ne compte aucune ligne modifiée si l'offre est gratuite)
+                if ($updatecharacterRow == 1 || $marketSalePrice <= 0)
                 {
                     // On supprime l'offre de vente en premier pour qu'elle ne puisse pas être achetée deux fois
                     $marketDeleteQuery = $bdd->prepare("DELETE FROM car_market
@@ -126,15 +139,6 @@ if (isset($_POST['marketId'])
                         'marketSalePrice' => $marketSalePrice,
                         'marketCharacterId' => $marketCharacterId));
                         $updatecharacter->closeCursor();
-
-                        // On retire l'argent de la vente au personnage
-                        $updatecharacter = $bdd->prepare("UPDATE car_characters SET
-                        characterGold = characterGold - :marketSalePrice
-                        WHERE characterId = :characterId");
-                        $updatecharacter->execute(array(
-                        'marketSalePrice' => $marketSalePrice,
-                        'characterId' => $characterId));
-                        $updatecharacter->closeCursor();
                         ?>
 
                         Vous venez d'acheter l'article <?php echo htmlspecialchars($marketItemName)?> vendu par <em><?php echo htmlspecialchars($marketCharacterName)?></em> pour <em><?php echo htmlspecialchars($marketSalePrice)?> Pièce(s) d'or</em>.<br />
@@ -150,6 +154,15 @@ if (isset($_POST['marketId'])
                     // Si l'offre a déjà été achetée par un autre joueur entre temps
                     else
                     {
+                        // On rend à l'acheteur l'argent qui lui avait été retiré
+                        $updatecharacter = $bdd->prepare("UPDATE car_characters SET
+                        characterGold = characterGold + :marketSalePrice
+                        WHERE characterId = :characterId");
+                        $updatecharacter->execute(array(
+                        'marketSalePrice' => $marketSalePrice,
+                        'characterId' => $characterId));
+                        $updatecharacter->closeCursor();
+
                         echo "Erreur : Cette offre vient d'être achetée par un autre joueur";
                     }
                 }

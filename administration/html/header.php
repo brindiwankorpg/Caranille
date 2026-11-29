@@ -1,3 +1,7 @@
+<?php
+// Ce fichier est inclus par les pages du jeu : s'il est appelé directement on redirige vers l'accueil
+if (!isset($bdd)) { header("Location: ../../index.php"); exit(); }
+?>
 <!DOCTYPE html>
 <html lang="fr">
     <head>

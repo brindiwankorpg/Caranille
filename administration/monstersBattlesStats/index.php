@@ -1,3 +1,3 @@
 <?php
-exit(header("Location: ../monsters/index.php"));
+header("Location: ../monsters/index.php"); exit();
 ?>

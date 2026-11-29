@@ -1,10 +1,35 @@
 <?php
 // On active la mise en mémoire tampon de sortie pour éviter les erreurs "Headers already sent" lors des redirections
 ob_start();
+// On protège le cookie de session : inaccessible au JavaScript (HttpOnly), non envoyé par les formulaires d'autres sites (SameSite) et uniquement en HTTPS si le site l'utilise
+session_set_cookie_params([
+'lifetime' => 0,
+'path' => '/',
+'httponly' => true,
+'samesite' => 'Lax',
+'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')]);
 // On démarre le module des sessions de PHP
 session_start();
 // On récupère le temps Unix actuel une première fois
 $timeStart = microtime(true);
+// En cas d'erreur non prévue (requête SQL refusée, base de données indisponible...) on garde le détail dans le journal d'erreurs de PHP
+// Le détail (requête SQL, chemin des fichiers) n'est affiché que si l'affichage des erreurs est activé sur le serveur (développement)
+set_exception_handler(function ($exception)
+{
+    error_log((string) $exception);
+    if (!headers_sent())
+    {
+        http_response_code(500);
+    }
+    if (filter_var(ini_get('display_errors'), FILTER_VALIDATE_BOOLEAN))
+    {
+        echo "<pre>" . htmlspecialchars((string) $exception) . "</pre>";
+    }
+    else
+    {
+        echo "Erreur : Une erreur inattendue est survenue, veuillez réessayer";
+    }
+});
 // On inclut le fichier de configuration qui contient les paramètres de connexion SQL ainsi que la création d'un objet $bdd pour les requêtes SQL
 require_once("../../kernel/config.php");
 if (!isset($version))

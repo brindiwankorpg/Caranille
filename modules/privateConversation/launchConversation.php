@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -21,7 +21,9 @@ if (isset($_POST['privateConversationCharacterId'])
 
         // On vérifie si tous les champs numériques contiennent bien un nombre entier positif
         if (ctype_digit($_POST['privateConversationCharacterId'])
-        && $_POST['privateConversationCharacterId'] >= 0)
+        && $_POST['privateConversationCharacterId'] >= 0
+        // On ne peut pas lancer une conversation avec son propre personnage
+        && $_POST['privateConversationCharacterId'] != $characterId)
         {
             // On récupère l'id du formulaire précédent
             $privateConversationCharacterId = $_POST['privateConversationCharacterId'];

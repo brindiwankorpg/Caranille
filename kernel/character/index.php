@@ -5,6 +5,15 @@ require_once("../../kernel/config.php");
 $characterQuery = $bdd->prepare("SELECT * FROM car_characters 
 WHERE characterAccountId = ?");
 $characterQuery->execute([$accountId]);
+$characterRow = $characterQuery->rowCount();
+
+// Si le compte n'a plus de personnage (supprimé pendant que le joueur était connecté) on détruit la session et on redirige le joueur vers l'accueil
+if ($characterRow == 0)
+{
+    $characterQuery->closeCursor();
+    session_destroy();
+    header("Location: ../../index.php"); exit();
+}
 
 // On fait une boucle sur les résultats
 while ($character = $characterQuery->fetch())
@@ -166,7 +175,11 @@ if ($characterLevel < $gameMaxLevel)
         $experienceRemaining = $experienceLevel - $characterExperience;
         // On calcule combien de niveaux ont été gagnés
         $levelUpNumber++;
+    }
 
+    // Si le personnage a gagné au moins un niveau on le met à jour une seule fois (et non une fois par niveau gagné)
+    if ($levelUpNumber > 0)
+    {
         // On met le personnage à jour
         $updateCharacter = $bdd->prepare("UPDATE car_characters SET
         characterLevel = :characterLevel,

@@ -24,10 +24,10 @@ if ($characterPlaceId >= 1)
     $placeQuery->closeCursor();
 
     // On fait une recherche du nombre de magasin dans cette ville
-    $shopPlaceQuery = $bdd->prepare("SELECT * FROM car_places_shops
+    $shopPlaceQuery = $bdd->prepare("SELECT COUNT(*) FROM car_places_shops
     WHERE placeShopPlaceId = ?");
     $shopPlaceQuery->execute([$placeId]);
-    $shopPlaceRow = $shopPlaceQuery->rowCount();
+    $shopPlaceRow = $shopPlaceQuery->fetchColumn();
     $shopPlaceQuery->closeCursor();
 }
 ?>

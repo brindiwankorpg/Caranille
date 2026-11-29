@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS `car_accounts` (
   `accountReason` varchar(100) NOT NULL,
   `accountLastAction` datetime NOT NULL,
   `accountLastConnection` datetime NOT NULL,
-  `accountLastIp` varchar(50) NOT NULL
+  `accountLastIp` varchar(50) NOT NULL,
+  KEY `accountPseudo` (`accountPseudo`),
+  KEY `accountEmail` (`accountEmail`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_accounts_verifications` 
@@ -31,7 +33,8 @@ CREATE TABLE IF NOT EXISTS `car_battles` (
   `battleOpponentId` int(11) NOT NULL,
   `battleType` varchar(30) NOT NULL,
   `battleOpponentHpRemaining` int(11) NOT NULL,
-  `battleOpponentMpRemaining` int(11) NOT NULL
+  `battleOpponentMpRemaining` int(11) NOT NULL,
+  KEY `battleCharacterId` (`battleCharacterId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_battles_invitations` (
@@ -47,14 +50,17 @@ CREATE TABLE IF NOT EXISTS `car_battles_invitations` (
 CREATE TABLE IF NOT EXISTS `car_battles_invitations_characters` (
   `battleInvitationCharacterId` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `battleInvitationCharacterBattleInvitationId` int(11) NOT NULL,
-  `battleInvitationCharacterCharacterId` int(11) NOT NULL
+  `battleInvitationCharacterCharacterId` int(11) NOT NULL,
+  KEY `battleInvitationCharacterCharacterId` (`battleInvitationCharacterCharacterId`),
+  KEY `battleInvitationCharacterBattleInvitationId` (`battleInvitationCharacterBattleInvitationId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_bestiary` (
   `bestiaryId` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `bestiaryCharacterId` int(11) NOT NULL,
   `bestiaryMonsterId` int(11) NOT NULL,
-  `bestiaryMonsterQuantity` int(11) NOT NULL
+  `bestiaryMonsterQuantity` int(11) NOT NULL,
+  KEY `bestiaryCharacterMonster` (`bestiaryCharacterId`, `bestiaryMonsterId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_chapters` 
@@ -140,7 +146,9 @@ CREATE TABLE IF NOT EXISTS `car_characters` (
   `characterGold` int(11) NOT NULL,
   `characterChapter` int(11) NOT NULL,
   `characterOnBattle` int(11) NOT NULL,
-  `characterEnable` int(11) NOT NULL
+  `characterEnable` int(11) NOT NULL,
+  KEY `characterAccountId` (`characterAccountId`),
+  KEY `characterName` (`characterName`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_chat` 
@@ -148,7 +156,8 @@ CREATE TABLE IF NOT EXISTS `car_chat`
   `chatMessageId` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `chatCharacterId` int(5) NOT NULL,
   `chatDateTime` datetime NOT NULL,
-  `chatMessage` text NOT NULL
+  `chatMessage` text NOT NULL,
+  KEY `chatCharacterId` (`chatCharacterId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_classes` 
@@ -223,7 +232,8 @@ CREATE TABLE IF NOT EXISTS `car_forgets_passwords`
   `accountForgetPasswordAccountId` int(5) NOT NULL,
   `accountForgetPasswordEmailAdress` varchar(100) NOT NULL,
   `accountForgetPasswordEmailCode` varchar(255) NOT NULL,
-  `accountForgetPasswordDateTime` datetime NOT NULL
+  `accountForgetPasswordDateTime` datetime NOT NULL,
+  KEY `accountForgetPasswordAccountId` (`accountForgetPasswordAccountId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_inventory` 
@@ -232,7 +242,8 @@ CREATE TABLE IF NOT EXISTS `car_inventory`
   `inventoryCharacterId` int(5) NOT NULL,
   `inventoryItemId` int(5) NOT NULL,
   `inventoryQuantity` int(5) NOT NULL,
-  `inventoryEquipped` int(2) NOT NULL
+  `inventoryEquipped` int(2) NOT NULL,
+  KEY `inventoryCharacterItem` (`inventoryCharacterId`, `inventoryItemId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_items` (
@@ -267,7 +278,8 @@ CREATE TABLE IF NOT EXISTS `car_market` (
   `marketId` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `marketCharacterId` int(11) NOT NULL,
   `marketItemId` int(11) NOT NULL,
-  `marketSalePrice` int(11) NOT NULL
+  `marketSalePrice` int(11) NOT NULL,
+  KEY `marketCharacterId` (`marketCharacterId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_monsters` (
@@ -300,7 +312,8 @@ CREATE TABLE IF NOT EXISTS `car_monsters_battles_stats` (
   `monsterBattleStatsMonsterId` int(11) NOT NULL,
   `monsterBattleStatsCharacterId` int(11) NOT NULL,
   `monsterBattleStatsType` varchar(30) NOT NULL,
-  `monsterBattleStatsDateTime` datetime NOT NULL
+  `monsterBattleStatsDateTime` datetime NOT NULL,
+  KEY `monsterBattleStatsMonsterId` (`monsterBattleStatsMonsterId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_monsters_categories` (
@@ -316,7 +329,8 @@ CREATE TABLE IF NOT EXISTS `car_monsters_drops`
   `monsterDropItemId` int(11) NOT NULL,
   `monsterDropItemVisible` varchar(3),
   `monsterDropRate` int(11) NOT NULL,
-  `monsterDropRateVisible` varchar(3)
+  `monsterDropRateVisible` varchar(3),
+  KEY `monsterDropMonsterId` (`monsterDropMonsterId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_news` 
@@ -335,7 +349,8 @@ CREATE TABLE IF NOT EXISTS `car_notifications`
   `notificationCharacterId` int(11) NOT NULL,
   `notificationDateTime` datetime NOT NULL,
   `notificationMessage` text NOT NULL,
-  `notificationRead` varchar(30) NOT NULL
+  `notificationRead` varchar(30) NOT NULL,
+  KEY `notificationCharacterRead` (`notificationCharacterId`, `notificationRead`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_places` 
@@ -353,21 +368,25 @@ CREATE TABLE IF NOT EXISTS `car_places_monsters`
 (
   `placeMonsterId` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `placeMonsterPlaceId` int(10) NOT NULL,
-  `placeMonsterMonsterId` int(10) NOT NULL
+  `placeMonsterMonsterId` int(10) NOT NULL,
+  KEY `placeMonsterPlaceId` (`placeMonsterPlaceId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_places_shops` 
 (
   `placeShopId` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `placeShopPlaceId` int(10) NOT NULL,
-  `placeShopShopId` int(10) NOT NULL
+  `placeShopShopId` int(10) NOT NULL,
+  KEY `placeShopPlaceId` (`placeShopPlaceId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_private_conversation` 
 (
   `privateConversationId` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `privateConversationCharacterOneId` int(5) NOT NULL,
-  `privateConversationCharacterTwoId` int(5) NOT NULL
+  `privateConversationCharacterTwoId` int(5) NOT NULL,
+  KEY `privateConversationCharacterOneId` (`privateConversationCharacterOneId`),
+  KEY `privateConversationCharacterTwoId` (`privateConversationCharacterTwoId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_private_conversation_message` 
@@ -377,7 +396,8 @@ CREATE TABLE IF NOT EXISTS `car_private_conversation_message`
   `privateConversationMessageCharacterId` int(11) NOT NULL,
   `privateConversationMessageDateTime` datetime NOT NULL,
   `privateConversationMessage` text NOT NULL,
-  `privateConversationMessageRead` varchar(5) NOT NULL
+  `privateConversationMessageRead` varchar(5) NOT NULL,
+  KEY `privateConversationMessagePrivateConversationId` (`privateConversationMessagePrivateConversationId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_shops` 
@@ -393,7 +413,8 @@ CREATE TABLE IF NOT EXISTS `car_shops_items`
   `shopItemId` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `shopItemShopId` int(11) NOT NULL,
   `shopItemItemId` int(11) NOT NULL,
-  `shopItemDiscount` int(5) NOT NULL
+  `shopItemDiscount` int(5) NOT NULL,
+  KEY `shopItemShopId` (`shopItemShopId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_trades` 
@@ -404,7 +425,9 @@ CREATE TABLE IF NOT EXISTS `car_trades`
   `tradeMessage` varchar(30) NOT NULL,
   `tradeLastUpdate` datetime NOT NULL,
   `tradeCharacterOneTradeAccepted` varchar(30) NOT NULL,
-  `tradeCharacterTwoTradeAccepted` varchar(30) NOT NULL
+  `tradeCharacterTwoTradeAccepted` varchar(30) NOT NULL,
+  KEY `tradeCharacterOneId` (`tradeCharacterOneId`),
+  KEY `tradeCharacterTwoId` (`tradeCharacterTwoId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_trades_items` 
@@ -413,7 +436,8 @@ CREATE TABLE IF NOT EXISTS `car_trades_items`
   `tradeItemTradeId` int(5) NOT NULL,
   `tradeItemItemId` int(5) NOT NULL,
   `tradeItemCharacterId` int(5) NOT NULL,
-  `tradeItemItemQuantity` int(5) NOT NULL
+  `tradeItemItemQuantity` int(5) NOT NULL,
+  KEY `tradeItemTradeId` (`tradeItemTradeId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_trades_golds` 
@@ -421,7 +445,8 @@ CREATE TABLE IF NOT EXISTS `car_trades_golds`
   `tradeGoldId` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `tradeGoldTradeId` int(5) NOT NULL,
   `tradeGoldCharacterId` int(5) NOT NULL,
-  `tradeGoldQuantity` int(5) NOT NULL
+  `tradeGoldQuantity` int(5) NOT NULL,
+  KEY `tradeGoldTradeId` (`tradeGoldTradeId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
 
 CREATE TABLE IF NOT EXISTS `car_trades_requests` 
@@ -429,5 +454,7 @@ CREATE TABLE IF NOT EXISTS `car_trades_requests`
   `tradeRequestId` INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   `tradeRequestCharacterOneId` int(5) NOT NULL,
   `tradeRequestCharacterTwoId` int(5) NOT NULL,
-  `tradeRequestMessage` varchar(30) NOT NULL
+  `tradeRequestMessage` varchar(30) NOT NULL,
+  KEY `tradeRequestCharacterOneId` (`tradeRequestCharacterOneId`),
+  KEY `tradeRequestCharacterTwoId` (`tradeRequestCharacterTwoId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;

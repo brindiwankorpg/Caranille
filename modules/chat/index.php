@@ -2,16 +2,20 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
-// On fait une recherche dans la base de données des 20 derniers messages du chat
-$chatQuery = $bdd->query("SELECT * FROM car_chat, car_characters 
+// On fait une recherche dans la base de données des 20 derniers messages du chat (affichés du plus ancien au plus récent)
+// Sans ORDER BY, MySQL renvoyait les 20 premiers messages et les nouveaux n'apparaissaient plus une fois 20 messages atteints
+$chatQuery = $bdd->query("SELECT * FROM (
+SELECT * FROM car_chat, car_characters
 WHERE chatCharacterId = characterId
-LIMIT 0, 20");
+ORDER BY chatMessageId DESC
+LIMIT 0, 20) AS chatLastMessages
+ORDER BY chatMessageId ASC");
 $chatRow = $chatQuery->rowCount();
 
 // S'il y a des messages dans le chat on les affiche

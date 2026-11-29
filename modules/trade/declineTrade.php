@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -49,6 +49,16 @@ if (isset($_POST['tradeId'])
                     $tradeCharacterOneTradeAccepted = $trade['tradeCharacterOneTradeAccepted'];
                     $tradeCharacterTwoTradeAccepted = $trade['tradeCharacterTwoTradeAccepted'];
                 }
+
+                // On supprime l'échange avant de rendre les objets et l'or : si plusieurs requêtes arrivent en même temps, une seule pourra le supprimer et donc récupérer les objets et l'or
+                $deleteTrade = $bdd->prepare("DELETE FROM car_trades 
+                WHERE tradeId = :tradeId");
+                $deleteTrade->execute(array('tradeId' => $tradeId));
+                $deleteTradeRow = $deleteTrade->rowCount();
+                $deleteTrade->closeCursor();
+
+                // Si l'échange a déjà été supprimé par une autre requête on redirige le joueur vers la place des échanges
+                if ($deleteTradeRow == 0) { header("Location: index.php"); exit(); }
     
                 // Si la première personne de l'échange est le joueur
                 if ($tradeCharacterOneId == $characterId)
@@ -500,12 +510,7 @@ if (isset($_POST['tradeId'])
                     'notificationMessage' => $notificationMessage));
                     $addNotification->closeCursor();
                 }
-                // On supprime l'échange
-                $deleteTrade = $bdd->prepare("DELETE FROM car_trades 
-                WHERE tradeId = :tradeId");
-                $deleteTrade->execute(array('tradeId' => $tradeId));
-                $deleteTrade->closeCursor();
-                
+                // On supprime le contenu de l'échange (l'échange lui-même a déjà été supprimé plus haut)
                 $deleteTradeItems = $bdd->prepare("DELETE FROM car_trades_items
                 WHERE tradeItemTradeId = :tradeId");
                 $deleteTradeItems->execute(array('tradeId' => $tradeId));

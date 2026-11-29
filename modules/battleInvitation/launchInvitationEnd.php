@@ -2,9 +2,9 @@
 require_once("../../kernel/kernel.php");
 
 // S'il n'y a aucune session c'est que le joueur n'est pas connecté alors on le redirige vers l'accueil
-if (empty($_SESSION['account'])) { exit(header("Location: ../../index.php")); }
+if (empty($_SESSION['account'])) { header("Location: ../../index.php"); exit(); }
 // S'il y a actuellement un combat on redirige le joueur vers le module battle
-if ($battleRow > 0) { exit(header("Location: ../../modules/battle/index.php")); }
+if ($battleRow > 0) { header("Location: ../../modules/battle/index.php"); exit(); }
 
 require_once("../../html/header.php");
 
@@ -69,6 +69,17 @@ if (isset($_POST['battleInvitationCharacterId'])
                     }
                     $opponentQuery->closeCursor();
 
+                    // On supprime l'invitation du joueur avant de lancer le combat
+                    // Si plusieurs requêtes arrivent en même temps, une seule pourra la supprimer et donc lancer le combat
+                    $deleteBattleInvitationCharacter = $bdd->prepare("DELETE FROM car_battles_invitations_characters
+                    WHERE battleInvitationCharacterId = :battleInvitationCharacterId");
+                    $deleteBattleInvitationCharacter->execute(array('battleInvitationCharacterId' => $battleInvitationCharacterId));
+                    $deleteBattleInvitationCharacterRow = $deleteBattleInvitationCharacter->rowCount();
+                    $deleteBattleInvitationCharacter->closeCursor();
+
+                    // Si l'invitation a déjà été utilisée par une autre requête on redirige le joueur vers ses invitations
+                    if ($deleteBattleInvitationCharacterRow == 0) { header("Location: index.php"); exit(); }
+
                     // Insertion du combat dans la base de données avec les données
                     $addBattle = $bdd->prepare("INSERT INTO car_battles VALUES(
                     NULL,
@@ -107,12 +118,6 @@ if (isset($_POST['battleInvitationCharacterId'])
                     'monsterBattleStatsDateTime' => $date]);
                     $addBattleStats->closeCursor();
 
-                    // On supprime l'invitation
-                    $deleteBattleInvitationCharacter = $bdd->prepare("DELETE FROM car_battles_invitations_characters
-                    WHERE battleInvitationCharacterId = :battleInvitationCharacterId");
-                    $deleteBattleInvitationCharacter->execute(array('battleInvitationCharacterId' => $battleInvitationCharacterId));
-                    $deleteBattleInvitationCharacter->closeCursor();
-
                     // On vérifie s'il reste encore des joueurs en attente pour cette invitation
                     $battleInvitationRemainingQuery = $bdd->prepare("SELECT * FROM car_battles_invitations, car_battles_invitations_characters
                     WHERE battleInvitationId = battleInvitationCharacterBattleInvitationId
@@ -132,7 +137,7 @@ if (isset($_POST['battleInvitationCharacterId'])
                     }
 
                     // On redirige le joueur vers le combat
-                    exit(header("Location: ../../modules/battle/index.php"));
+                    header("Location: ../../modules/battle/index.php"); exit();
                 }
                 // Si le monstre n'existe pas
                 else
